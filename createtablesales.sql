@@ -509,3 +509,21 @@ GROUP BY t.tienda_id, mv.inicio_mes, c.coef;
 SELECT 'meta_vendedor' AS tabla, COUNT(*) AS filas FROM fact.meta_vendedor
 UNION ALL
 SELECT 'meta_tienda',            COUNT(*)          FROM fact.meta_tienda;
+
+
+
+
+
+
+
+
+
+
+
+SELECT v.codigo_vendedor, m.inicio_mes
+FROM dim.vendedor v
+CROSS JOIN (SELECT fecha AS inicio_mes FROM dim.calendario WHERE DAY(fecha) = 1) m
+WHERE NOT EXISTS (
+    SELECT 1 FROM fact.meta_vendedor mv
+    WHERE mv.vendedor_id = v.vendedor_id AND mv.inicio_mes = m.inicio_mes
+);
