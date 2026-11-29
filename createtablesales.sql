@@ -539,3 +539,20 @@ SELECT inicio_mes,
 FROM fact.meta_vendedor
 GROUP BY inicio_mes
 ORDER BY inicio_mes;
+
+
+
+
+
+
+SELECT t.formato,
+       ROUND(SUM(mt.meta_monto) / SUM(mv.suma_vendedores), 3) AS ratio
+FROM fact.meta_tienda mt
+JOIN dim.tienda t ON t.tienda_id = mt.tienda_id
+JOIN (
+    SELECT v.tienda_id, m.inicio_mes, SUM(m.meta_monto) AS suma_vendedores
+    FROM fact.meta_vendedor m
+    JOIN dim.vendedor v ON v.vendedor_id = m.vendedor_id
+    GROUP BY v.tienda_id, m.inicio_mes
+) mv ON mv.tienda_id = mt.tienda_id AND mv.inicio_mes = mt.inicio_mes
+GROUP BY t.formato;
