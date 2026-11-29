@@ -527,3 +527,15 @@ WHERE NOT EXISTS (
     SELECT 1 FROM fact.meta_vendedor mv
     WHERE mv.vendedor_id = v.vendedor_id AND mv.inicio_mes = m.inicio_mes
 );
+
+
+
+
+
+
+SELECT inicio_mes,
+       SUM(meta_monto)     AS meta_monto_vendedores,
+       SUM(meta_unidades)  AS meta_unidades_vendedores
+FROM fact.meta_vendedor
+GROUP BY inicio_mes
+ORDER BY inicio_mes;
