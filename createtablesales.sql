@@ -448,3 +448,64 @@ WHERE v.fecha_ingreso < t.fecha_apertura;
 SELECT codigo_vendedor, activo, activo_ago, activo_sep, activo_oct
 FROM stg.vendedor_semilla
 WHERE activo = 0 OR activo_ago = 0 OR activo_sep = 0 OR activo_oct = 0;
+
+
+
+USE TEX_Sales_Intelligence;
+GO
+
+INSERT INTO fact.meta_vendedor (vendedor_id, inicio_mes, meta_monto, meta_unidades)
+SELECT
+    v.vendedor_id,
+    m.inicio_mes,
+    x.meta_monto,
+    CAST(ROUND(x.meta_monto / 120.0, 0) AS INT)
+FROM dim.vendedor v
+CROSS JOIN (
+    SELECT fecha AS inicio_mes
+    FROM dim.calendario
+    WHERE DAY(fecha) = 1
+) m
+CROSS APPLY (
+    SELECT ROUND(
+        CASE v.cargo WHEN 'Asesor senior' THEN 38000.0 ELSE 30000.0 END
+        * CASE MONTH(m.inicio_mes) WHEN 8 THEN 1.00 WHEN 9 THEN 1.04 ELSE 1.08 END
+        * (0.95 + (ABS(CAST(CHECKSUM(v.codigo_vendedor, m.inicio_mes) AS BIGINT)) % 11) / 100.0),
+        -2) AS meta_monto
+) x
+WHERE v.fecha_ingreso <= EOMONTH(m.inicio_mes)               -- no hay meta antes de ingresar
+  AND NOT (v.activo = 0 AND m.inicio_mes = '2026-10-01');    -- dado de baja: sin meta en octubre
+
+
+
+
+
+
+
+
+
+
+
+
+  INSERT INTO fact.meta_tienda (tienda_id, inicio_mes, meta_monto, meta_unidades)
+SELECT
+    t.tienda_id,
+    mv.inicio_mes,
+    ROUND(SUM(mv.meta_monto) * c.coef, -2),
+    CAST(ROUND(SUM(mv.meta_unidades) * c.coef, 0) AS INT)
+FROM fact.meta_vendedor mv
+JOIN dim.vendedor v ON v.vendedor_id = mv.vendedor_id
+JOIN dim.tienda   t ON t.tienda_id   = v.tienda_id
+CROSS APPLY (
+    SELECT CASE t.formato
+               WHEN 'Mall'         THEN 1.08
+               WHEN 'Tienda calle' THEN 1.03
+               ELSE 1.00
+           END AS coef
+) c
+GROUP BY t.tienda_id, mv.inicio_mes, c.coef;
+
+
+SELECT 'meta_vendedor' AS tabla, COUNT(*) AS filas FROM fact.meta_vendedor
+UNION ALL
+SELECT 'meta_tienda',            COUNT(*)          FROM fact.meta_tienda;
