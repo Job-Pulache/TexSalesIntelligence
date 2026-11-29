@@ -714,3 +714,21 @@ SELECT
     CASE WHEN r.u < 0.55 THEN 1 WHEN r.u < 0.85 THEN 2 ELSE 3 END
 FROM numerado
 CROSS APPLY (SELECT stg.fn_aleatorio(CONCAT('OP', correlativo, '|lineas')) AS u) r;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
