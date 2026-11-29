@@ -732,3 +732,122 @@ CROSS APPLY (SELECT stg.fn_aleatorio(CONCAT('OP', correlativo, '|lineas')) AS u)
 
 
 
+DROP TABLE IF EXISTS stg.mezcla_producto;
+GO
+
+CREATE TABLE stg.mezcla_producto (
+    codigo_producto VARCHAR(10)  NOT NULL,
+    peso_desde      DECIMAL(5,2) NOT NULL,
+    peso_hasta      DECIMAL(5,2) NOT NULL,
+    CONSTRAINT PK_mezcla_producto PRIMARY KEY (codigo_producto)
+);
+GO
+
+INSERT INTO stg.mezcla_producto (codigo_producto, peso_desde, peso_hasta)
+VALUES
+('P-01',  0, 22), ('P-02', 22, 34), ('P-03', 34, 45), ('P-04', 45, 53), ('P-05', 53, 57),
+('P-06', 57, 58), ('P-07', 58, 62), ('P-08', 62, 67), ('P-09', 67, 92), ('P-10', 92, 100);
+GO
+
+WITH numeros AS (
+    SELECT n FROM (VALUES (1), (2), (3)) AS v(n)
+),
+lineas AS (
+    SELECT o.operacion_id, o.fecha, o.tienda_id, o.vendedor_id, nu.n AS linea,
+           stg.fn_aleatorio(CONCAT(o.operacion_id, '|', nu.n, '|prod')) * 100 AS punto
+    FROM stg.operacion o
+    JOIN numeros nu ON nu.n <= o.n_lineas
+),
+detalle AS (
+    SELECT l.operacion_id, l.fecha, l.tienda_id, l.vendedor_id,
+           p.producto_id, p.precio_referencia,
+           CASE WHEN m.codigo_producto IN ('P-01', 'P-09')
+                THEN CASE WHEN r.u_cant < 0.08 THEN 3 WHEN r.u_cant < 0.33 THEN 2 ELSE 1 END
+                ELSE 1
+           END AS cantidad,
+           0.92 + 0.16 * r.u_precio AS factor_precio
+    FROM lineas l
+    JOIN stg.mezcla_producto m
+         ON l.punto >= m.peso_desde AND l.punto < m.peso_hasta
+    JOIN dim.producto p
+         ON p.codigo_producto = m.codigo_producto
+    CROSS APPLY (
+        SELECT stg.fn_aleatorio(CONCAT(l.operacion_id, '|', l.linea, '|cant')) AS u_cant,
+               stg.fn_aleatorio(CONCAT(l.operacion_id, '|', l.linea, '|prec')) AS u_precio
+    ) r
+)
+INSERT INTO fact.ventas
+    (operacion_id, fecha, tienda_id, vendedor_id, producto_id, cantidad, monto)
+SELECT
+    operacion_id, fecha, tienda_id, vendedor_id, producto_id,
+    SUM(cantidad),
+    CAST(SUM(cantidad * precio_referencia * factor_precio) AS DECIMAL(12,2))
+FROM detalle
+GROUP BY operacion_id, fecha, tienda_id, vendedor_id, producto_id
+ORDER BY fecha, operacion_id, producto_id;
+
+
+
+
+
+
+
+
+
+
+-- 1) Volumen general
+--    esperamos del orden de 26,000-30,000 operaciones y 40,000-46,000 líneas;
+--    ventas por unidad cerca de 120 (rango razonable 110-130)
+SELECT COUNT(*)                     AS lineas,
+       COUNT(DISTINCT operacion_id) AS operaciones,
+       SUM(cantidad)                AS unidades,
+       SUM(monto)                   AS ventas,
+       ROUND(SUM(monto) / SUM(cantidad), 1) AS ventas_por_unidad
+FROM fact.ventas;
+
+-- 2) Cuadre entre el plan y la tabla final: las dos columnas deben ser IGUALES
+SELECT (SELECT COUNT(*) FROM stg.operacion)                       AS operaciones_plan,
+       (SELECT COUNT(DISTINCT operacion_id) FROM fact.ventas)     AS operaciones_fact;
+
+-- 3) Por mes: esperamos exactamente 59 vendedores activos en cada mes
+SELECT c.anio_mes,
+       COUNT(DISTINCT v.operacion_id) AS operaciones,
+       SUM(v.cantidad)                AS unidades,
+       SUM(v.monto)                   AS ventas,
+       COUNT(DISTINCT v.vendedor_id)  AS vendedores_activos
+FROM fact.ventas v
+JOIN dim.calendario c ON c.fecha = v.fecha
+GROUP BY c.anio_mes
+ORDER BY c.anio_mes;
+
+-- 4) Vendedor-mes sin ventas: esperamos exactamente 3 filas
+--    (V-040 en 2026-08, V-028 en 2026-09, V-021 en 2026-10)
+SELECT v.codigo_vendedor, m.anio_mes
+FROM dim.vendedor v
+CROSS JOIN (SELECT DISTINCT anio_mes FROM dim.calendario) m
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM fact.ventas f
+    JOIN dim.calendario c ON c.fecha = f.fecha
+    WHERE f.vendedor_id = v.vendedor_id AND c.anio_mes = m.anio_mes
+)
+ORDER BY m.anio_mes;
+
+-- 5) Operaciones por día de la semana: el sábado debe ser el más alto, lunes y martes los más bajos
+SELECT c.dia_semana, c.nombre_dia,
+       ROUND(COUNT(DISTINCT v.operacion_id) * 1.0 / COUNT(DISTINCT c.fecha), 0) AS operaciones_por_dia
+FROM dim.calendario c
+LEFT JOIN fact.ventas v ON v.fecha = c.fecha
+GROUP BY c.dia_semana, c.nombre_dia
+ORDER BY c.dia_semana;
+
+-- 6) Primera mirada al cumplimiento por tienda (la formalizamos en la Fase 5)
+SELECT t.codigo_tienda, t.nombre_tienda,
+       vt.ventas, mt.meta,
+       ROUND(100.0 * vt.ventas / mt.meta, 1) AS cumplimiento_pct
+FROM dim.tienda t
+JOIN (SELECT tienda_id, SUM(monto)      AS ventas FROM fact.ventas     GROUP BY tienda_id) vt
+     ON vt.tienda_id = t.tienda_id
+JOIN (SELECT tienda_id, SUM(meta_monto) AS meta   FROM fact.meta_tienda GROUP BY tienda_id) mt
+     ON mt.tienda_id = t.tienda_id
+ORDER BY cumplimiento_pct;
