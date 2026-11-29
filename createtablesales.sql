@@ -565,3 +565,48 @@ SELECT v.cargo, MIN(mv.meta_monto) AS minima, MAX(mv.meta_monto) AS maxima
 FROM fact.meta_vendedor mv
 JOIN dim.vendedor v ON v.vendedor_id = mv.vendedor_id
 GROUP BY v.cargo;
+
+
+
+
+
+
+
+
+
+
+
+
+USE TEX_Sales_Intelligence;
+GO
+
+CREATE FUNCTION stg.fn_aleatorio (@semilla VARCHAR(200))
+RETURNS DECIMAL(7,6)
+AS
+BEGIN
+    RETURN (ABS(CAST(CAST(SUBSTRING(HASHBYTES('MD5', @semilla), 1, 4) AS INT) AS BIGINT))
+            % 1000000) / 1000000.0;
+END;
+GO
+
+CREATE TABLE stg.tendencia_tienda (
+    codigo_tienda VARCHAR(10)  NOT NULL,
+    factor_ago    DECIMAL(4,2) NOT NULL DEFAULT 1.00,
+    factor_sep    DECIMAL(4,2) NOT NULL DEFAULT 1.00,
+    factor_oct    DECIMAL(4,2) NOT NULL DEFAULT 1.00,
+    CONSTRAINT PK_tendencia_tienda PRIMARY KEY (codigo_tienda),
+    CONSTRAINT FK_tendencia_tienda FOREIGN KEY (codigo_tienda)
+        REFERENCES dim.tienda (codigo_tienda)
+);
+GO
+
+INSERT INTO stg.tendencia_tienda (codigo_tienda)
+SELECT codigo_tienda FROM dim.tienda;
+
+UPDATE stg.tendencia_tienda
+SET factor_ago = 0.85, factor_sep = 1.00, factor_oct = 1.15
+WHERE codigo_tienda = 'T-010';   -- tienda que mejora
+
+UPDATE stg.tendencia_tienda
+SET factor_ago = 1.15, factor_sep = 1.00, factor_oct = 0.80
+WHERE codigo_tienda = 'T-008';   -- tienda que cae
