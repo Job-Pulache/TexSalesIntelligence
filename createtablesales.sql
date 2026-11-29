@@ -442,3 +442,9 @@ SELECT COUNT(*) AS ingresos_invalidos
 FROM dim.vendedor v
 JOIN dim.tienda t ON t.tienda_id = v.tienda_id
 WHERE v.fecha_ingreso < t.fecha_apertura;
+
+
+
+SELECT codigo_vendedor, activo, activo_ago, activo_sep, activo_oct
+FROM stg.vendedor_semilla
+WHERE activo = 0 OR activo_ago = 0 OR activo_sep = 0 OR activo_oct = 0;
