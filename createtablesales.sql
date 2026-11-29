@@ -432,3 +432,8 @@ ORDER BY t.codigo_tienda;
 SELECT cargo, COUNT(*) AS vendedores
 FROM dim.vendedor
 GROUP BY cargo;
+
+SELECT perfil, COUNT(*) AS vendedores
+FROM stg.vendedor_semilla
+GROUP BY perfil
+ORDER BY vendedores DESC;
