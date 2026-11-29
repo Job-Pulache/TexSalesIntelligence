@@ -437,3 +437,8 @@ SELECT perfil, COUNT(*) AS vendedores
 FROM stg.vendedor_semilla
 GROUP BY perfil
 ORDER BY vendedores DESC;
+
+SELECT COUNT(*) AS ingresos_invalidos
+FROM dim.vendedor v
+JOIN dim.tienda t ON t.tienda_id = v.tienda_id
+WHERE v.fecha_ingreso < t.fecha_apertura;
