@@ -1,4 +1,4 @@
-CREATE TABLE dim.tienda (
+ÔªøCREATE TABLE dim.tienda (
     tienda_id       INT IDENTITY(1,1) NOT NULL,
     codigo_tienda   VARCHAR(10)       NOT NULL,
     nombre_tienda   VARCHAR(80)       NOT NULL,
@@ -168,7 +168,7 @@ SELECT
     DATEFROMPARTS(YEAR(fecha), MONTH(fecha), 1),
     DATEPART(ISO_WEEK, fecha),
     dia_iso,
-    CHOOSE(dia_iso, 'Lunes','Martes','MiÈrcoles','Jueves','Viernes','S·bado','Domingo'),
+    CHOOSE(dia_iso, 'Lunes','Martes','Mi√©rcoles','Jueves','Viernes','S√°bado','Domingo'),
     CASE WHEN dia_iso IN (6, 7) THEN 1 ELSE 0 END
 FROM base
 OPTION (MAXRECURSION 0);
@@ -199,7 +199,7 @@ INSERT INTO dim.producto
     (codigo_producto, nombre_producto, categoria, precio_referencia)
 VALUES
 ('P-01', 'Chip prepago',                  'Prepago',        10.00),
-('P-02', 'LÌnea postpago nueva',          'Postpago',       59.00),
+('P-02', 'L√≠nea postpago nueva',          'Postpago',       59.00),
 ('P-03', 'Portabilidad postpago',         'Portabilidad',   49.00),
 ('P-04', 'Smartphone gama de entrada',    'Equipos',       399.00),
 ('P-05', 'Smartphone gama media',         'Equipos',       899.00),
@@ -207,26 +207,26 @@ VALUES
 ('P-07', 'Router 4G',                     'Internet hogar', 199.00),
 ('P-08', 'Plan internet hogar fibra',     'Internet hogar',  79.00),
 ('P-09', 'Accesorios',                    'Accesorios',      35.00),
-('P-10', 'ProtecciÛn de equipo',          'Servicios',       25.00);
+('P-10', 'Protecci√≥n de equipo',          'Servicios',       25.00);
 
 
 
 
--- 1) Calendario: esperamos 92 dÌas, del 2026-08-01 al 2026-10-31
+-- 1) Calendario: esperamos 92 d√≠as, del 2026-08-01 al 2026-10-31
 SELECT COUNT(*) AS dias, MIN(fecha) AS desde, MAX(fecha) AS hasta
 FROM dim.calendario;
 
--- 2) DÌas por mes: esperamos 31, 30 y 31
+-- 2) D√≠as por mes: esperamos 31, 30 y 31
 SELECT anio_mes, COUNT(*) AS dias
 FROM dim.calendario
 GROUP BY anio_mes
 ORDER BY anio_mes;
 
--- 3) DÌas de fin de semana: esperamos 27
+-- 3) D√≠as de fin de semana: esperamos 27
 SELECT SUM(CAST(es_fin_de_semana AS INT)) AS dias_fin_de_semana
 FROM dim.calendario;
 
--- 4) Tiendas por regiÛn: esperamos Piura 9, Tumbes 2, Lambayeque 2, La Libertad 2
+-- 4) Tiendas por regi√≥n: esperamos Piura 9, Tumbes 2, Lambayeque 2, La Libertad 2
 SELECT region, COUNT(*) AS tiendas
 FROM dim.tienda
 GROUP BY region
@@ -268,75 +268,75 @@ INSERT INTO stg.vendedor_semilla
     (codigo_vendedor, nombre_completo, codigo_tienda, cargo, perfil, factor_productividad)
 VALUES
 -- T-001 Piura Centro
-('V-001','Carlos Alberto RamÌrez Vega',      'T-001','Asesor senior',   'Estrella', 1.60),
-('V-002','LucÌa Fernanda Torres Medina',     'T-001','Asesor comercial','Normal',   1.05),
-('V-003','Jorge Luis Castillo RÌos',         'T-001','Asesor comercial','Normal',   0.95),
-('V-004','Mariela Soto Ch·vez',              'T-001','Asesor comercial','Normal',   1.10),
-('V-005','Diego Armando Paredes LeÛn',       'T-001','Asesor comercial','Rezagado', 0.60),
+('V-001','Carlos Alberto Ram√≠rez Vega',      'T-001','Asesor senior',   'Estrella', 1.60),
+('V-002','Luc√≠a Fernanda Torres Medina',     'T-001','Asesor comercial','Normal',   1.05),
+('V-003','Jorge Luis Castillo R√≠os',         'T-001','Asesor comercial','Normal',   0.95),
+('V-004','Mariela Soto Ch√°vez',              'T-001','Asesor comercial','Normal',   1.10),
+('V-005','Diego Armando Paredes Le√≥n',       'T-001','Asesor comercial','Rezagado', 0.60),
 -- T-002 Piura Mall Norte
-('V-006','Andrea Valeria Quispe Huam·n',     'T-002','Asesor senior',   'Estrella', 1.70),
+('V-006','Andrea Valeria Quispe Huam√°n',     'T-002','Asesor senior',   'Estrella', 1.70),
 ('V-007','Renzo Gabriel Flores Alva',        'T-002','Asesor senior',   'Estrella', 1.50),
-('V-008','Katherine DÌaz Montalvo',          'T-002','Asesor comercial','Normal',   1.15),
-('V-009','Luis Miguel C·rdenas Pinto',       'T-002','Asesor comercial','Normal',   1.05),
+('V-008','Katherine D√≠az Montalvo',          'T-002','Asesor comercial','Normal',   1.15),
+('V-009','Luis Miguel C√°rdenas Pinto',       'T-002','Asesor comercial','Normal',   1.05),
 ('V-010','Rosa Elena Mendoza Ruiz',          'T-002','Asesor comercial','Normal',   1.00),
 -- T-003 Piura Sur
-('V-011','Hugo Sebasti·n Navarro Aguirre',   'T-003','Asesor comercial','Rezagado', 0.55),
+('V-011','Hugo Sebasti√°n Navarro Aguirre',   'T-003','Asesor comercial','Rezagado', 0.55),
 ('V-012','Paola Andrea Salazar Vilca',       'T-003','Asesor comercial','Rezagado', 0.70),
-('V-013','VÌctor Ra˙l Herrera Luna',         'T-003','Asesor comercial','Normal',   0.90),
+('V-013','V√≠ctor Ra√∫l Herrera Luna',         'T-003','Asesor comercial','Normal',   0.90),
 -- T-004 Castilla
 ('V-014','Milagros Del Pilar Zapata Neira',  'T-004','Asesor senior',   'Normal',   1.10),
-('V-015','Cristian Joel Ochoa Farf·n',       'T-004','Asesor comercial','Normal',   1.00),
-('V-016','Fiorella GutiÈrrez Sandoval',      'T-004','Asesor comercial','Normal',   0.95),
-('V-017','Eduardo MartÌn Palacios Ugarte',   'T-004','Asesor comercial','Rezagado', 0.65),
+('V-015','Cristian Joel Ochoa Farf√°n',       'T-004','Asesor comercial','Normal',   1.00),
+('V-016','Fiorella Guti√©rrez Sandoval',      'T-004','Asesor comercial','Normal',   0.95),
+('V-017','Eduardo Mart√≠n Palacios Ugarte',   'T-004','Asesor comercial','Rezagado', 0.65),
 -- T-005 Sullana Centro
 ('V-018','Gladys Marleny Rojas Cevallos',    'T-005','Asesor senior',   'Estrella', 1.45),
-('V-019','Anthony Brandon V·squez Tello',    'T-005','Asesor comercial','Normal',   1.05),
-('V-020','Yessenia Carbajal MogollÛn',       'T-005','Asesor comercial','Normal',   1.00),
-('V-021','Pedro Pablo S·nchez Ordinola',     'T-005','Asesor comercial','Normal',   0.95),
+('V-019','Anthony Brandon V√°squez Tello',    'T-005','Asesor comercial','Normal',   1.05),
+('V-020','Yessenia Carbajal Mogoll√≥n',       'T-005','Asesor comercial','Normal',   1.00),
+('V-021','Pedro Pablo S√°nchez Ordinola',     'T-005','Asesor comercial','Normal',   0.95),
 -- T-006 Sullana Mall
-('V-022','Natalia Isabel CÛrdova Reyes',     'T-006','Asesor senior',   'Normal',   1.15),
-('V-023','Marco Antonio Alvarado SullÛn',    'T-006','Asesor comercial','Normal',   1.05),
-('V-024','Daniela Stefany Chunga PeÒa',      'T-006','Asesor comercial','Normal',   1.00),
-('V-025','Jes˙s David Anchundia Calle',      'T-006','Asesor comercial','Normal',   0.90),
+('V-022','Natalia Isabel C√≥rdova Reyes',     'T-006','Asesor senior',   'Normal',   1.15),
+('V-023','Marco Antonio Alvarado Sull√≥n',    'T-006','Asesor comercial','Normal',   1.05),
+('V-024','Daniela Stefany Chunga Pe√±a',      'T-006','Asesor comercial','Normal',   1.00),
+('V-025','Jes√∫s David Anchundia Calle',      'T-006','Asesor comercial','Normal',   0.90),
 ('V-026','Karen Liliana Montero Ato',        'T-006','Asesor comercial','Rezagado', 0.60),
 -- T-007 Paita
-('V-027','Wilmer Enrique T·vara Alcas',      'T-007','Asesor comercial','Rezagado', 0.50),
-('V-028','Juana Rosario Chira YarlequÈ',     'T-007','Asesor comercial','Normal',   0.85),
-('V-029','¡lvaro Jes˙s Seminario Ramos',     'T-007','Asesor comercial','Rezagado', 0.65),
+('V-027','Wilmer Enrique T√°vara Alcas',      'T-007','Asesor comercial','Rezagado', 0.50),
+('V-028','Juana Rosario Chira Yarlequ√©',     'T-007','Asesor comercial','Normal',   0.85),
+('V-029','√Ålvaro Jes√∫s Seminario Ramos',     'T-007','Asesor comercial','Rezagado', 0.65),
 -- T-008 Talara
-('V-030','Sandra Patricia Alb·n Quiroga',    'T-008','Asesor senior',   'Normal',   1.10),
-('V-031','Roberto Carlos Zeta Im·n',         'T-008','Asesor comercial','Normal',   1.00),
-('V-032','Evelyn Johana FarÌas Lizano',      'T-008','Asesor comercial','Normal',   0.95),
+('V-030','Sandra Patricia Alb√°n Quiroga',    'T-008','Asesor senior',   'Normal',   1.10),
+('V-031','Roberto Carlos Zeta Im√°n',         'T-008','Asesor comercial','Normal',   1.00),
+('V-032','Evelyn Johana Far√≠as Lizano',      'T-008','Asesor comercial','Normal',   0.95),
 ('V-033','Brayan Smith Ruiz Maza',           'T-008','Asesor comercial','Rezagado', 0.70),
 -- T-009 Chulucanas
-('V-034','Nelly Soledad JimÈnez Cruz',       'T-009','Asesor comercial','Rezagado', 0.60),
-('V-035','Fabi·n Ernesto Cruz Neyra',        'T-009','Asesor comercial','Normal',   0.90),
-('V-036','Ingrid Tatiana CalderÛn Panta',    'T-009','Asesor comercial','Rezagado', 0.55),
+('V-034','Nelly Soledad Jim√©nez Cruz',       'T-009','Asesor comercial','Rezagado', 0.60),
+('V-035','Fabi√°n Ernesto Cruz Neyra',        'T-009','Asesor comercial','Normal',   0.90),
+('V-036','Ingrid Tatiana Calder√≥n Panta',    'T-009','Asesor comercial','Rezagado', 0.55),
 -- T-010 Tumbes Centro
 ('V-037','Maribel Cecilia Cunya Rosales',    'T-010','Asesor senior',   'Normal',   1.10),
 ('V-038','Joel Ricardo Ramos Heredia',       'T-010','Asesor comercial','Normal',   1.00),
 ('V-039','Alejandra Nicole Gonzales Ruiz',   'T-010','Asesor comercial','Normal',   0.95),
 ('V-040','Gianfranco Neyra Aponte',          'T-010','Asesor comercial','Normal',   0.90),
 -- T-011 Tumbes Mall
-('V-041','Teresa Johana Bances ArÈvalo',     'T-011','Asesor senior',   'Normal',   1.15),
+('V-041','Teresa Johana Bances Ar√©valo',     'T-011','Asesor senior',   'Normal',   1.15),
 ('V-042','Franklin Edwin Pozo Cabrejos',     'T-011','Asesor comercial','Normal',   1.05),
-('V-043','Miriam Alexandra Larrea Silup˙',   'T-011','Asesor comercial','Normal',   1.00),
-('V-044','Sergio AndrÈs Burga Nole',         'T-011','Asesor comercial','Rezagado', 0.65),
+('V-043','Miriam Alexandra Larrea Silup√∫',   'T-011','Asesor comercial','Normal',   1.00),
+('V-044','Sergio Andr√©s Burga Nole',         'T-011','Asesor comercial','Rezagado', 0.65),
 -- T-012 Chiclayo Centro
-('V-045','Claudia Beatriz Fern·ndez Lozada', 'T-012','Asesor senior',   'Estrella', 1.75),
-('V-046','Orlando Jes˙s Tarrillo Bravo',     'T-012','Asesor comercial','Estrella', 1.45),
-('V-047','Pamela RocÌo Llontop S·nchez',     'T-012','Asesor comercial','Normal',   1.10),
+('V-045','Claudia Beatriz Fern√°ndez Lozada', 'T-012','Asesor senior',   'Estrella', 1.75),
+('V-046','Orlando Jes√∫s Tarrillo Bravo',     'T-012','Asesor comercial','Estrella', 1.45),
+('V-047','Pamela Roc√≠o Llontop S√°nchez',     'T-012','Asesor comercial','Normal',   1.10),
 ('V-048','Henry Wilder Campos Muro',         'T-012','Asesor comercial','Normal',   1.05),
 -- T-013 Chiclayo Mall
-('V-049','SofÌa Alejandra Ch·varry DÌaz',    'T-013','Asesor senior',   'Normal',   1.20),
-('V-050','Ra˙l Fernando SantamarÌa N˙Òez',   'T-013','Asesor comercial','Normal',   1.00),
+('V-049','Sof√≠a Alejandra Ch√°varry D√≠az',    'T-013','Asesor senior',   'Normal',   1.20),
+('V-050','Ra√∫l Fernando Santamar√≠a N√∫√±ez',   'T-013','Asesor comercial','Normal',   1.00),
 ('V-051','Lizbeth Carolina Ayasta Cieza',    'T-013','Asesor comercial','Normal',   0.95),
 ('V-052','Omar Alexis Monteza Gil',          'T-013','Asesor comercial','Rezagado', 0.60),
 -- T-014 Trujillo Centro
-('V-053','Valeria EstefanÌa Arroyo Lescano', 'T-014','Asesor senior',   'Normal',   1.15),
+('V-053','Valeria Estefan√≠a Arroyo Lescano', 'T-014','Asesor senior',   'Normal',   1.15),
 ('V-054','Jhon Anderson Sifuentes Polo',     'T-014','Asesor comercial','Normal',   1.05),
-('V-055','Yuliana Mercedes RodrÌguez —ique', 'T-014','Asesor comercial','Normal',   1.00),
-('V-056','Kevin JoaquÌn LiÒ·n Cabanillas',   'T-014','Asesor comercial','Baja actividad', 0.25),
+('V-055','Yuliana Mercedes Rodr√≠guez √ëique', 'T-014','Asesor comercial','Normal',   1.00),
+('V-056','Kevin Joaqu√≠n Li√±√°n Cabanillas',   'T-014','Asesor comercial','Baja actividad', 0.25),
 -- T-015 Trujillo Mall
 ('V-057','Camila Fernanda Zavaleta Paredes', 'T-015','Asesor senior',   'Estrella', 1.55),
 ('V-058','Ricardo Manuel Gamarra Vera',      'T-015','Asesor comercial','Normal',   1.05),
@@ -346,17 +346,17 @@ GO
 
 
 
--- V-021: renunciÛ a fin de septiembre ? sin ventas en octubre y marcado como inactivo en planilla
+-- V-021: renunci√≥ a fin de septiembre ‚Üí sin ventas en octubre y marcado como inactivo en planilla
 UPDATE stg.vendedor_semilla
 SET activo = 0, activo_oct = 0
 WHERE codigo_vendedor = 'V-021';
 
--- V-028: licencia en septiembre ? sin ventas ese mes, pero sigue en planilla
+-- V-028: licencia en septiembre ‚Üí sin ventas ese mes, pero sigue en planilla
 UPDATE stg.vendedor_semilla
 SET activo_sep = 0
 WHERE codigo_vendedor = 'V-028';
 
--- V-040: ingresÛ el 2 de septiembre ? sin ventas en agosto
+-- V-040: ingres√≥ el 2 de septiembre ‚Üí sin ventas en agosto
 UPDATE stg.vendedor_semilla
 SET activo_ago = 0, ingreso_fijo = '2026-09-02'
 WHERE codigo_vendedor = 'V-040';
@@ -384,3 +384,51 @@ FROM stg.vendedor_semilla s
 JOIN dim.tienda t
     ON t.codigo_tienda = s.codigo_tienda
 ORDER BY s.codigo_vendedor;
+
+
+
+
+
+-- 1) Total de vendedores: esperamos 60
+SELECT COUNT(*) AS vendedores FROM dim.vendedor;
+
+-- 2) Vendedores por tienda
+SELECT t.codigo_tienda, COUNT(*) AS vendedores
+FROM dim.vendedor v
+JOIN dim.tienda t ON t.tienda_id = v.tienda_id
+GROUP BY t.codigo_tienda
+ORDER BY t.codigo_tienda;
+
+-- 3) Por cargo: esperamos 13 senior y 47 comerciales
+SELECT cargo, COUNT(*) AS vendedores
+FROM dim.vendedor
+GROUP BY cargo;
+
+-- 4) Por perfil: esperamos Estrella 7, Normal 40, Rezagado 12, Baja actividad 1
+SELECT perfil, COUNT(*) AS vendedores
+FROM stg.vendedor_semilla
+GROUP BY perfil
+ORDER BY vendedores DESC;
+
+-- 5) Ingresos anteriores a la apertura de la tienda: esperamos 0
+SELECT COUNT(*) AS ingresos_invalidos
+FROM dim.vendedor v
+JOIN dim.tienda t ON t.tienda_id = v.tienda_id
+WHERE v.fecha_ingreso < t.fecha_apertura;
+
+-- 6) Casos especiales: esperamos V-021, V-028 y V-040
+SELECT codigo_vendedor, activo, activo_ago, activo_sep, activo_oct
+FROM stg.vendedor_semilla
+WHERE activo = 0 OR activo_ago = 0 OR activo_sep = 0 OR activo_oct = 0;
+
+
+
+SELECT t.codigo_tienda, COUNT(*) AS vendedores
+FROM dim.vendedor v
+JOIN dim.tienda t ON t.tienda_id = v.tienda_id
+GROUP BY t.codigo_tienda
+ORDER BY t.codigo_tienda;
+
+SELECT cargo, COUNT(*) AS vendedores
+FROM dim.vendedor
+GROUP BY cargo;
