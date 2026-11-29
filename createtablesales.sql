@@ -556,3 +556,12 @@ JOIN (
     GROUP BY v.tienda_id, m.inicio_mes
 ) mv ON mv.tienda_id = mt.tienda_id AND mv.inicio_mes = mt.inicio_mes
 GROUP BY t.formato;
+
+
+
+
+
+SELECT v.cargo, MIN(mv.meta_monto) AS minima, MAX(mv.meta_monto) AS maxima
+FROM fact.meta_vendedor mv
+JOIN dim.vendedor v ON v.vendedor_id = mv.vendedor_id
+GROUP BY v.cargo;
