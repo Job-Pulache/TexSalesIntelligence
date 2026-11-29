@@ -610,3 +610,107 @@ WHERE codigo_tienda = 'T-010';   -- tienda que mejora
 UPDATE stg.tendencia_tienda
 SET factor_ago = 1.15, factor_sep = 1.00, factor_oct = 0.80
 WHERE codigo_tienda = 'T-008';   -- tienda que cae
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DROP TABLE IF EXISTS stg.venta_dia;
+GO
+
+CREATE TABLE stg.venta_dia (
+    vendedor_id    INT  NOT NULL,
+    fecha          DATE NOT NULL,
+    tienda_id      INT  NOT NULL,
+    n_operaciones  INT  NOT NULL,
+    CONSTRAINT PK_venta_dia PRIMARY KEY (vendedor_id, fecha)
+);
+GO
+
+INSERT INTO stg.venta_dia (vendedor_id, fecha, tienda_id, n_operaciones)
+SELECT vendedor_id, fecha, tienda_id, n_operaciones
+FROM (
+    SELECT
+        v.vendedor_id,
+        c.fecha,
+        v.tienda_id,
+        CAST(FLOOR(
+            x.lambda * (0.7 + 0.6 * stg.fn_aleatorio(
+                            CONCAT(v.codigo_vendedor, '|', CONVERT(CHAR(8), c.fecha, 112), '|a')))
+            + stg.fn_aleatorio(
+                            CONCAT(v.codigo_vendedor, '|', CONVERT(CHAR(8), c.fecha, 112), '|b'))
+        ) AS INT) AS n_operaciones
+    FROM dim.vendedor v
+    JOIN stg.vendedor_semilla s  ON s.codigo_vendedor = v.codigo_vendedor
+    JOIN dim.tienda t            ON t.tienda_id       = v.tienda_id
+    JOIN stg.tendencia_tienda tt ON tt.codigo_tienda  = t.codigo_tienda
+    CROSS JOIN dim.calendario c
+    CROSS APPLY (
+        SELECT 5.0E0
+             * s.factor_productividad
+             * CASE v.cargo WHEN 'Asesor senior' THEN 1.25 ELSE 1.00 END
+             * CHOOSE(c.dia_semana, 0.85, 0.85, 0.90, 0.95, 1.10, 1.35, 1.00)
+             * CASE c.mes WHEN 8 THEN 1.00 WHEN 9 THEN 1.04 ELSE 1.07 END
+             * CASE WHEN c.fecha >= DATEADD(DAY, -4, EOMONTH(c.fecha)) THEN 1.20 ELSE 1.00 END
+             * CASE c.mes WHEN 8 THEN tt.factor_ago WHEN 9 THEN tt.factor_sep ELSE tt.factor_oct END
+             AS lambda
+    ) x
+    WHERE c.fecha >= v.fecha_ingreso
+      AND c.dia_semana <> 1 + CAST(stg.fn_aleatorio(CONCAT(v.codigo_vendedor, '|descanso')) * 4 AS INT)
+      AND CASE c.mes WHEN 8 THEN s.activo_ago WHEN 9 THEN s.activo_sep ELSE s.activo_oct END = 1
+) q
+WHERE n_operaciones > 0;
+
+
+
+
+
+
+
+
+DROP TABLE IF EXISTS stg.operacion;
+GO
+
+CREATE TABLE stg.operacion (
+    operacion_id  VARCHAR(20) NOT NULL,
+    fecha         DATE        NOT NULL,
+    tienda_id     INT         NOT NULL,
+    vendedor_id   INT         NOT NULL,
+    n_lineas      TINYINT     NOT NULL,
+    CONSTRAINT PK_stg_operacion PRIMARY KEY (operacion_id)
+);
+GO
+
+WITH numeros AS (
+    SELECT TOP (40) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n
+    FROM sys.all_objects
+),
+expandido AS (
+    SELECT d.vendedor_id, d.fecha, d.tienda_id, nu.n AS orden_dia
+    FROM stg.venta_dia d
+    JOIN numeros nu ON nu.n <= d.n_operaciones
+),
+numerado AS (
+    SELECT e.*,
+           ROW_NUMBER() OVER (ORDER BY e.fecha, e.vendedor_id, e.orden_dia) AS correlativo
+    FROM expandido e
+)
+INSERT INTO stg.operacion (operacion_id, fecha, tienda_id, vendedor_id, n_lineas)
+SELECT
+    'OP-' + RIGHT('000000' + CAST(correlativo AS VARCHAR(6)), 6),
+    fecha, tienda_id, vendedor_id,
+    CASE WHEN r.u < 0.55 THEN 1 WHEN r.u < 0.85 THEN 2 ELSE 3 END
+FROM numerado
+CROSS APPLY (SELECT stg.fn_aleatorio(CONCAT('OP', correlativo, '|lineas')) AS u) r;
