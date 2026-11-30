@@ -1207,3 +1207,31 @@ SELECT
     END AS estado
 FROM vw.kpi_vendedor_mes;
 GO
+
+
+
+
+
+
+
+-- Vendedores con cumplimiento < 80% en 2 o más meses (excluyendo meses sin actividad)
+SELECT
+    codigo_vendedor, nombre_completo, codigo_tienda,
+    COUNT(*)                                                    AS meses_con_meta,
+    SUM(CASE WHEN cumplimiento_pct < 80 THEN 1 ELSE 0 END)     AS meses_bajo_80,
+    ROUND(100.0 * SUM(ventas) / SUM(meta_monto), 1)             AS cumplimiento_trimestre
+FROM vw.semaforo_vendedor_mes
+WHERE estado <> 'Sin actividad'
+GROUP BY codigo_vendedor, nombre_completo, codigo_tienda
+HAVING SUM(CASE WHEN cumplimiento_pct < 80 THEN 1 ELSE 0 END) >= 2
+ORDER BY cumplimiento_trimestre;
+
+-- Tiendas con cumplimiento < 80% en 2 o más meses
+SELECT
+    codigo_tienda, nombre_tienda, formato,
+    SUM(CASE WHEN cumplimiento_pct < 80 THEN 1 ELSE 0 END)     AS meses_bajo_80,
+    ROUND(100.0 * SUM(ventas) / SUM(meta_monto), 1)             AS cumplimiento_trimestre
+FROM vw.kpi_tienda_mes
+GROUP BY codigo_tienda, nombre_tienda, formato
+HAVING SUM(CASE WHEN cumplimiento_pct < 80 THEN 1 ELSE 0 END) >= 2
+ORDER BY cumplimiento_trimestre;
