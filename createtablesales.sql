@@ -1139,3 +1139,33 @@ FROM dim.tienda t
 CROSS JOIN semanas s
 LEFT JOIN ventas_sem vs ON vs.tienda_id = t.tienda_id AND vs.inicio_semana = s.inicio_semana;
 GO
+
+
+
+
+
+
+
+
+
+CREATE OR ALTER VIEW vw.variacion_tienda_mes
+AS
+WITH base AS (
+    SELECT
+        tienda_id, codigo_tienda, nombre_tienda, inicio_mes, ventas,
+        ventas * 1.0 / DAY(EOMONTH(inicio_mes)) AS ventas_por_dia_cal
+    FROM vw.kpi_tienda_mes
+),
+con_anterior AS (
+    SELECT b.*,
+        LAG(b.ventas)            OVER (PARTITION BY b.tienda_id ORDER BY b.inicio_mes) AS ventas_ant,
+        LAG(b.ventas_por_dia_cal) OVER (PARTITION BY b.tienda_id ORDER BY b.inicio_mes) AS ventas_dia_ant
+    FROM base b
+)
+SELECT
+    tienda_id, codigo_tienda, nombre_tienda, inicio_mes,
+    ventas, ventas_ant,
+    ROUND(100.0 * (ventas - ventas_ant) / NULLIF(ventas_ant, 0), 1)                          AS var_pct,
+    ROUND(100.0 * (ventas_por_dia_cal - ventas_dia_ant) / NULLIF(ventas_dia_ant, 0), 1)      AS var_pct_por_dia
+FROM con_anterior;
+GO
