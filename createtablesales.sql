@@ -894,3 +894,49 @@ FROM fact.meta_tienda mt
 JOIN dim.tienda t ON t.tienda_id = mt.tienda_id
 WHERE mt.inicio_mes = '2026-08-01'
 ORDER BY t.codigo_tienda;
+
+
+
+
+
+
+
+
+
+
+CREATE OR ALTER VIEW vw.kpi_tienda_mes
+AS
+WITH ventas_mes AS (
+    SELECT
+        f.tienda_id,
+        c.inicio_mes,
+        SUM(f.monto)                   AS ventas,
+        SUM(f.cantidad)                AS unidades,
+        COUNT(DISTINCT f.operacion_id) AS operaciones,
+        COUNT(DISTINCT f.vendedor_id)  AS vendedores_activos
+    FROM fact.ventas f
+    JOIN dim.calendario c ON c.fecha = f.fecha
+    GROUP BY f.tienda_id, c.inicio_mes
+)
+SELECT
+    t.tienda_id,
+    t.codigo_tienda,
+    t.nombre_tienda,
+    t.region,
+    t.formato,
+    mt.inicio_mes,
+    COALESCE(vm.ventas, 0)              AS ventas,
+    mt.meta_monto,
+    ROUND(100.0 * COALESCE(vm.ventas, 0) / NULLIF(mt.meta_monto, 0), 1)       AS cumplimiento_pct,
+    COALESCE(vm.unidades, 0)            AS unidades,
+    mt.meta_unidades,
+    ROUND(100.0 * COALESCE(vm.unidades, 0) / NULLIF(mt.meta_unidades, 0), 1)  AS cumplimiento_unid_pct,
+    COALESCE(vm.operaciones, 0)         AS operaciones,
+    ROUND(vm.ventas / NULLIF(vm.operaciones, 0), 2)                           AS ticket_promedio,
+    COALESCE(vm.vendedores_activos, 0)  AS vendedores_activos,
+    ROUND(vm.ventas / NULLIF(vm.vendedores_activos, 0), 0)                    AS ventas_por_vendedor_activo
+FROM fact.meta_tienda mt
+JOIN dim.tienda t           ON t.tienda_id = mt.tienda_id
+LEFT JOIN ventas_mes vm     ON vm.tienda_id = mt.tienda_id
+                           AND vm.inicio_mes = mt.inicio_mes;
+GO
