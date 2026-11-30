@@ -998,3 +998,47 @@ JOIN dim.tienda t       ON t.tienda_id   = v.tienda_id
 LEFT JOIN ventas_mes vm ON vm.vendedor_id = mv.vendedor_id
                        AND vm.inicio_mes  = mv.inicio_mes;
 GO
+
+
+
+
+
+
+
+
+
+
+-- 1) Filas: esperamos 45 en tiendas (15 x 3) y 178 en vendedores
+SELECT 'kpi_tienda_mes'   AS vista, COUNT(*) AS filas FROM vw.kpi_tienda_mes
+UNION ALL
+SELECT 'kpi_vendedor_mes',          COUNT(*)          FROM vw.kpi_vendedor_mes;
+
+-- 2) Cuadre de ventas: los tres valores deben ser IGUALES
+SELECT
+    (SELECT SUM(monto)  FROM fact.ventas)         AS ventas_fact,
+    (SELECT SUM(ventas) FROM vw.kpi_tienda_mes)   AS ventas_vista_tienda,
+    (SELECT SUM(ventas) FROM vw.kpi_vendedor_mes) AS ventas_vista_vendedor;
+
+-- 3) Cuadre de operaciones: los tres valores deben ser IGUALES
+SELECT
+    (SELECT COUNT(DISTINCT operacion_id) FROM fact.ventas)  AS operaciones_fact,
+    (SELECT SUM(operaciones) FROM vw.kpi_tienda_mes)        AS operaciones_vista_tienda,
+    (SELECT SUM(operaciones) FROM vw.kpi_vendedor_mes)      AS operaciones_vista_vendedor;
+
+-- 4) El caso V-028: esperamos septiembre con ventas 0 y cumplimiento 0
+SELECT codigo_vendedor, inicio_mes, ventas, meta_monto, cumplimiento_pct, dias_con_venta
+FROM vw.kpi_vendedor_mes
+WHERE codigo_vendedor = 'V-028'
+ORDER BY inicio_mes;
+
+-- 5) Distribución del cumplimiento de tiendas: cuántas por tramo
+SELECT
+    CASE WHEN cumplimiento_pct < 80  THEN '1. Menos de 80%'
+         WHEN cumplimiento_pct < 100 THEN '2. De 80% a 99.9%'
+         ELSE                             '3. 100% o más' END AS tramo,
+    COUNT(*) AS tienda_meses
+FROM vw.kpi_tienda_mes
+GROUP BY CASE WHEN cumplimiento_pct < 80  THEN '1. Menos de 80%'
+              WHEN cumplimiento_pct < 100 THEN '2. De 80% a 99.9%'
+              ELSE                             '3. 100% o más' END
+ORDER BY tramo;
