@@ -1235,3 +1235,91 @@ FROM vw.kpi_tienda_mes
 GROUP BY codigo_tienda, nombre_tienda, formato
 HAVING SUM(CASE WHEN cumplimiento_pct < 80 THEN 1 ELSE 0 END) >= 2
 ORDER BY cumplimiento_trimestre;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+WITH base AS (
+    SELECT
+        codigo_tienda, nombre_tienda, formato, cumplimiento_pct,
+        operaciones, vendedores_activos, ticket_promedio,
+        operaciones * 1.0 / NULLIF(vendedores_activos, 0) AS ops_por_vendedor,
+        SUM(operaciones)        OVER () * 1.0 /
+        NULLIF(SUM(vendedores_activos) OVER (), 0)          AS ops_por_vendedor_empresa,
+        SUM(ventas)             OVER () * 1.0 /
+        NULLIF(SUM(operaciones) OVER (), 0)                 AS ticket_empresa
+    FROM vw.kpi_tienda_mes
+    WHERE inicio_mes = '2026-09-01'
+)
+SELECT
+    codigo_tienda, nombre_tienda, formato, cumplimiento_pct,
+    ROUND(ops_por_vendedor, 1)                                            AS ops_por_vendedor,
+    ROUND(100.0 * (ops_por_vendedor / ops_por_vendedor_empresa - 1), 1)   AS dif_volumen_pct,
+    ticket_promedio,
+    ROUND(100.0 * (ticket_promedio / ticket_empresa - 1), 1)              AS dif_ticket_pct
+FROM base
+ORDER BY cumplimiento_pct;
+
+
+
+
+
+
+
+
+
+
+
+-- 1) Filas: esperamos 1380 en la vista diaria (15 tiendas x 92 días) y 210 en la semanal (15 x 14 semanas)
+SELECT 'kpi_tienda_dia'    AS vista, COUNT(*) AS filas FROM vw.kpi_tienda_dia
+UNION ALL
+SELECT 'kpi_tienda_semana',          COUNT(*)          FROM vw.kpi_tienda_semana;
+
+-- 2) Cuadre de ventas: los tres valores deben ser IGUALES
+SELECT
+    (SELECT SUM(monto)  FROM fact.ventas)            AS ventas_fact,
+    (SELECT SUM(ventas) FROM vw.kpi_tienda_dia)      AS ventas_vista_dia,
+    (SELECT SUM(ventas) FROM vw.kpi_tienda_semana)   AS ventas_vista_semana;
+
+-- 3) El avance acumulado al último día del mes debe ser IGUAL al cumplimiento mensual: esperamos 0 diferencias
+SELECT COUNT(*) AS diferencias
+FROM vw.kpi_tienda_dia d
+JOIN vw.kpi_tienda_mes m
+  ON m.tienda_id = d.tienda_id AND m.inicio_mes = d.inicio_mes
+WHERE d.fecha = EOMONTH(d.fecha)
+  AND d.avance_meta_pct <> m.cumplimiento_pct;
+
+-- 4) Semanas incompletas: esperamos solo 2 filas distintas con menos de 7 días (2 días y 6 días)
+SELECT DISTINCT inicio_semana, dias_en_periodo
+FROM vw.kpi_tienda_semana
+WHERE dias_en_periodo < 7
+ORDER BY inicio_semana;
+
+-- 5) Las dos tiendas con tendencia sembrada: T-010 debe subir y T-008 debe caer
+SELECT codigo_tienda, inicio_mes, ventas, var_pct, var_pct_por_dia
+FROM vw.variacion_tienda_mes
+WHERE codigo_tienda IN ('T-010', 'T-008')
+ORDER BY codigo_tienda, inicio_mes;
+
+-- 6) Top 5 de vendedores por ventas en cada mes
+SELECT inicio_mes, rank_ventas, codigo_vendedor, nombre_completo, ventas, cumplimiento_pct
+FROM vw.ranking_vendedor_mes
+WHERE rank_ventas <= 5
+ORDER BY inicio_mes, rank_ventas;
+
+-- 7) Distribución del semáforo por mes
+SELECT inicio_mes, estado, COUNT(*) AS vendedores
+FROM vw.semaforo_vendedor_mes
+GROUP BY inicio_mes, estado
+ORDER BY inicio_mes, estado;
