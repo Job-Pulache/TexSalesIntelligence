@@ -1169,3 +1169,24 @@ SELECT
     ROUND(100.0 * (ventas_por_dia_cal - ventas_dia_ant) / NULLIF(ventas_dia_ant, 0), 1)      AS var_pct_por_dia
 FROM con_anterior;
 GO
+
+
+
+
+
+
+
+
+
+CREATE OR ALTER VIEW vw.ranking_vendedor_mes
+AS
+SELECT
+    inicio_mes, vendedor_id, codigo_vendedor, nombre_completo, cargo,
+    tienda_id, codigo_tienda,
+    ventas, cumplimiento_pct,
+    RANK() OVER (PARTITION BY inicio_mes             ORDER BY ventas DESC)           AS rank_ventas,
+    RANK() OVER (PARTITION BY inicio_mes             ORDER BY cumplimiento_pct DESC) AS rank_cumplimiento,
+    RANK() OVER (PARTITION BY inicio_mes, tienda_id  ORDER BY cumplimiento_pct DESC) AS rank_en_tienda,
+    COUNT(*) OVER (PARTITION BY inicio_mes, tienda_id)                                AS vendedores_en_tienda
+FROM vw.kpi_vendedor_mes;
+GO
