@@ -1096,3 +1096,46 @@ SELECT
     ROUND(100.0 * DAY(fecha) / DAY(EOMONTH(fecha)), 1)              AS avance_esperado_pct
 FROM acumulado;
 GO
+
+
+
+
+
+
+
+
+
+
+
+CREATE OR ALTER VIEW vw.kpi_tienda_semana
+AS
+WITH semanas AS (
+    SELECT
+        DATEADD(DAY, 1 - dia_semana, fecha) AS inicio_semana,
+        COUNT(*)                            AS dias_en_periodo
+    FROM dim.calendario
+    GROUP BY DATEADD(DAY, 1 - dia_semana, fecha)
+),
+ventas_sem AS (
+    SELECT
+        f.tienda_id,
+        DATEADD(DAY, 1 - c.dia_semana, c.fecha) AS inicio_semana,
+        SUM(f.monto)                   AS ventas,
+        SUM(f.cantidad)                AS unidades,
+        COUNT(DISTINCT f.operacion_id) AS operaciones,
+        COUNT(DISTINCT f.vendedor_id)  AS vendedores_activos
+    FROM fact.ventas f
+    JOIN dim.calendario c ON c.fecha = f.fecha
+    GROUP BY f.tienda_id, DATEADD(DAY, 1 - c.dia_semana, c.fecha)
+)
+SELECT
+    t.tienda_id, t.codigo_tienda, s.inicio_semana, s.dias_en_periodo,
+    COALESCE(vs.ventas, 0)              AS ventas,
+    COALESCE(vs.unidades, 0)            AS unidades,
+    COALESCE(vs.operaciones, 0)         AS operaciones,
+    COALESCE(vs.vendedores_activos, 0)  AS vendedores_activos,
+    ROUND(COALESCE(vs.ventas, 0) / s.dias_en_periodo, 0) AS ventas_por_dia
+FROM dim.tienda t
+CROSS JOIN semanas s
+LEFT JOIN ventas_sem vs ON vs.tienda_id = t.tienda_id AND vs.inicio_semana = s.inicio_semana;
+GO
