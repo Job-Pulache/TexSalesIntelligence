@@ -1042,3 +1042,57 @@ GROUP BY CASE WHEN cumplimiento_pct < 80  THEN '1. Menos de 80%'
               WHEN cumplimiento_pct < 100 THEN '2. De 80% a 99.9%'
               ELSE                             '3. 100% o más' END
 ORDER BY tramo;
+
+
+
+
+
+
+
+
+
+USE TEX_Sales_Intelligence;
+GO
+
+CREATE OR ALTER VIEW vw.kpi_tienda_dia
+AS
+WITH ventas_dia AS (
+    SELECT
+        tienda_id, fecha,
+        SUM(monto)                   AS ventas,
+        SUM(cantidad)                AS unidades,
+        COUNT(DISTINCT operacion_id) AS operaciones,
+        COUNT(DISTINCT vendedor_id)  AS vendedores_activos
+    FROM fact.ventas
+    GROUP BY tienda_id, fecha
+),
+base AS (
+    SELECT
+        t.tienda_id, t.codigo_tienda, c.fecha, c.inicio_mes,
+        c.nombre_dia, c.es_fin_de_semana,
+        COALESCE(vd.ventas, 0)             AS ventas,
+        COALESCE(vd.unidades, 0)           AS unidades,
+        COALESCE(vd.operaciones, 0)        AS operaciones,
+        COALESCE(vd.vendedores_activos, 0) AS vendedores_activos,
+        mt.meta_monto
+    FROM dim.tienda t
+    CROSS JOIN dim.calendario c
+    LEFT JOIN ventas_dia vd      ON vd.tienda_id = t.tienda_id AND vd.fecha = c.fecha
+    LEFT JOIN fact.meta_tienda mt ON mt.tienda_id = t.tienda_id AND mt.inicio_mes = c.inicio_mes
+),
+acumulado AS (
+    SELECT b.*,
+        SUM(b.ventas) OVER (PARTITION BY b.tienda_id, b.inicio_mes
+                            ORDER BY b.fecha
+                            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS ventas_acum_mes
+    FROM base b
+)
+SELECT
+    tienda_id, codigo_tienda, fecha, inicio_mes, nombre_dia, es_fin_de_semana,
+    ventas, unidades, operaciones, vendedores_activos,
+    ventas_acum_mes,
+    meta_monto,
+    ROUND(100.0 * ventas_acum_mes / NULLIF(meta_monto, 0), 1)       AS avance_meta_pct,
+    ROUND(100.0 * DAY(fecha) / DAY(EOMONTH(fecha)), 1)              AS avance_esperado_pct
+FROM acumulado;
+GO
