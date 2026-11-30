@@ -1190,3 +1190,20 @@ SELECT
     COUNT(*) OVER (PARTITION BY inicio_mes, tienda_id)                                AS vendedores_en_tienda
 FROM vw.kpi_vendedor_mes;
 GO
+
+
+
+CREATE OR ALTER VIEW vw.semaforo_vendedor_mes
+AS
+SELECT
+    vendedor_id, codigo_vendedor, nombre_completo, codigo_tienda, inicio_mes,
+    ventas, meta_monto, cumplimiento_pct,
+    CASE
+        WHEN ventas = 0               THEN 'Sin actividad'
+        WHEN cumplimiento_pct >= 100  THEN 'Cumple'
+        WHEN cumplimiento_pct >= 85   THEN 'Cerca de la meta'
+        WHEN cumplimiento_pct >= 70   THEN 'En riesgo'
+        ELSE                               'Crítico'
+    END AS estado
+FROM vw.kpi_vendedor_mes;
+GO
