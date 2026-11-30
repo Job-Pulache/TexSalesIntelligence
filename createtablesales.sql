@@ -851,3 +851,46 @@ JOIN (SELECT tienda_id, SUM(monto)      AS ventas FROM fact.ventas     GROUP BY 
 JOIN (SELECT tienda_id, SUM(meta_monto) AS meta   FROM fact.meta_tienda GROUP BY tienda_id) mt
      ON mt.tienda_id = t.tienda_id
 ORDER BY cumplimiento_pct;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+USE TEX_Sales_Intelligence;
+GO
+
+-- INCORRECTO: JOIN directo entre ventas (nivel línea) y metas (nivel tienda-mes)
+SELECT
+    t.codigo_tienda,
+    SUM(f.monto)                      AS ventas,
+    SUM(mt.meta_monto)                AS meta_inflada,
+    COUNT(f.operacion_id)             AS operaciones_incorrecto,
+    COUNT(DISTINCT f.operacion_id)    AS operaciones_correcto
+FROM fact.ventas f
+JOIN dim.tienda t        ON t.tienda_id = f.tienda_id
+JOIN dim.calendario c    ON c.fecha = f.fecha
+JOIN fact.meta_tienda mt ON mt.tienda_id = f.tienda_id
+                        AND mt.inicio_mes = c.inicio_mes
+WHERE c.anio_mes = '2026-08'
+GROUP BY t.codigo_tienda
+ORDER BY t.codigo_tienda;
+
+-- CORRECTO: la meta real de cada tienda en agosto, para comparar
+SELECT t.codigo_tienda, mt.meta_monto AS meta_real
+FROM fact.meta_tienda mt
+JOIN dim.tienda t ON t.tienda_id = mt.tienda_id
+WHERE mt.inicio_mes = '2026-08-01'
+ORDER BY t.codigo_tienda;
