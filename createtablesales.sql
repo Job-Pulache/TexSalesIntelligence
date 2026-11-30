@@ -940,3 +940,61 @@ JOIN dim.tienda t           ON t.tienda_id = mt.tienda_id
 LEFT JOIN ventas_mes vm     ON vm.tienda_id = mt.tienda_id
                            AND vm.inicio_mes = mt.inicio_mes;
 GO
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+SELECT *
+FROM vw.kpi_tienda_mes
+ORDER BY inicio_mes, cumplimiento_pct;
+
+
+
+CREATE OR ALTER VIEW vw.kpi_vendedor_mes
+AS
+WITH ventas_mes AS (
+    SELECT
+        f.vendedor_id,
+        c.inicio_mes,
+        SUM(f.monto)                   AS ventas,
+        SUM(f.cantidad)                AS unidades,
+        COUNT(DISTINCT f.operacion_id) AS operaciones,
+        COUNT(DISTINCT f.fecha)        AS dias_con_venta
+    FROM fact.ventas f
+    JOIN dim.calendario c ON c.fecha = f.fecha
+    GROUP BY f.vendedor_id, c.inicio_mes
+)
+SELECT
+    v.vendedor_id,
+    v.codigo_vendedor,
+    v.nombre_completo,
+    v.cargo,
+    t.tienda_id,
+    t.codigo_tienda,
+    mv.inicio_mes,
+    COALESCE(vm.ventas, 0)              AS ventas,
+    mv.meta_monto,
+    ROUND(100.0 * COALESCE(vm.ventas, 0) / NULLIF(mv.meta_monto, 0), 1)       AS cumplimiento_pct,
+    COALESCE(vm.unidades, 0)            AS unidades,
+    mv.meta_unidades,
+    ROUND(100.0 * COALESCE(vm.unidades, 0) / NULLIF(mv.meta_unidades, 0), 1)  AS cumplimiento_unid_pct,
+    COALESCE(vm.operaciones, 0)         AS operaciones,
+    ROUND(vm.ventas / NULLIF(vm.operaciones, 0), 2)                           AS ticket_promedio,
+    COALESCE(vm.dias_con_venta, 0)      AS dias_con_venta,
+    ROUND(vm.ventas / NULLIF(vm.dias_con_venta, 0), 0)                        AS ventas_por_dia_con_venta
+FROM fact.meta_vendedor mv
+JOIN dim.vendedor v     ON v.vendedor_id = mv.vendedor_id
+JOIN dim.tienda t       ON t.tienda_id   = v.tienda_id
+LEFT JOIN ventas_mes vm ON vm.vendedor_id = mv.vendedor_id
+                       AND vm.inicio_mes  = mv.inicio_mes;
+GO
